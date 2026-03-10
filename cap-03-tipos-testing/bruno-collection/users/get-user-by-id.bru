@@ -1,0 +1,73 @@
+meta {
+  name: Get User By ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/users/1
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq 1
+  res.body.name: isString
+  res.body.email: isString
+}
+
+script:post-response {
+  const user = res.getBody();
+  console.log(`User: ${user.name}`);
+  console.log(`Email: ${user.email}`);
+  console.log(`Company: ${user.company?.name}`);
+}
+
+tests {
+  test("Status code is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("User has correct ID", function() {
+    const user = res.getBody();
+    expect(user.id).to.equal(1);
+  });
+
+  test("User has name", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('name');
+    expect(user.name).to.be.a('string');
+    expect(user.name.length).to.be.greaterThan(0);
+  });
+
+  test("User has valid email", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('email');
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    expect(user.email).to.match(emailRegex);
+  });
+
+  test("User has address object", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('address');
+    expect(user.address).to.have.property('street');
+    expect(user.address).to.have.property('city');
+    expect(user.address).to.have.property('zipcode');
+  });
+
+  test("User has company object", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('company');
+    expect(user.company).to.have.property('name');
+  });
+
+  test("Content-Type is JSON", function() {
+    const contentType = res.getHeader('content-type');
+    expect(contentType).to.include('application/json');
+  });
+}

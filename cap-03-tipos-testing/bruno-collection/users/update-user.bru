@@ -1,0 +1,88 @@
+meta {
+  name: Update User
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/users/1
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "id": 1,
+    "name": "Leanne Graham (Updated)",
+    "username": "Bret",
+    "email": "leanne.updated@example.com",
+    "address": {
+      "street": "Kulas Light",
+      "suite": "Apt. 556",
+      "city": "Gwenborough",
+      "zipcode": "92998-3874",
+      "geo": {
+        "lat": "-37.3159",
+        "lng": "81.1496"
+      }
+    },
+    "phone": "1-770-736-8031 x56442",
+    "website": "hildegard.org",
+    "company": {
+      "name": "Romaguera-Crona",
+      "catchPhrase": "Multi-layered client-server neural-net",
+      "bs": "harness real-time e-markets"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq 1
+  res.body.name: eq Leanne Graham (Updated)
+}
+
+script:post-response {
+  const user = res.getBody();
+  console.log(`Updated user ID: ${user.id}`);
+  console.log(`New name: ${user.name}`);
+  console.log(`New email: ${user.email}`);
+}
+
+tests {
+  test("Status code is 200 OK", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("User ID remains the same", function() {
+    const user = res.getBody();
+    expect(user.id).to.equal(1);
+  });
+
+  test("Name was updated", function() {
+    const user = res.getBody();
+    expect(user.name).to.equal("Leanne Graham (Updated)");
+  });
+
+  test("Email was updated", function() {
+    const user = res.getBody();
+    expect(user.email).to.equal("leanne.updated@example.com");
+  });
+
+  test("Full body is returned", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('username');
+    expect(user).to.have.property('address');
+    expect(user).to.have.property('company');
+  });
+
+  test("Content-Type is JSON", function() {
+    const contentType = res.getHeader('content-type');
+    expect(contentType).to.include('application/json');
+  });
+}

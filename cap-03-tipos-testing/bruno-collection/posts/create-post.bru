@@ -1,0 +1,73 @@
+meta {
+  name: Create Post
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/posts
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "title": "Importancia del Testing de APIs en QA Moderno",
+    "body": "El testing de APIs es fundamental en la estrategia de calidad de cualquier equipo de desarrollo. Permite validar la logica de negocio de forma independiente de la interfaz de usuario, reduciendo el tiempo de feedback y aumentando la cobertura de pruebas. En este post exploramos las mejores practicas para testing de APIs REST.",
+    "userId": 1
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isDefined
+  res.body.title: isString
+  res.body.userId: eq 1
+}
+
+script:post-response {
+  const post = res.getBody();
+  console.log(`Created post with ID: ${post.id}`);
+  console.log(`Title: ${post.title}`);
+
+  // Guardar el ID para uso posterior
+  bru.setVar("createdPostId", post.id);
+}
+
+tests {
+  test("Status code is 201 Created", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Response contains an ID", function() {
+    const post = res.getBody();
+    expect(post).to.have.property('id');
+    expect(post.id).to.be.a('number');
+  });
+
+  test("Title matches sent data", function() {
+    const post = res.getBody();
+    expect(post.title).to.equal("Importancia del Testing de APIs en QA Moderno");
+  });
+
+  test("Body matches sent data", function() {
+    const post = res.getBody();
+    expect(post.body).to.be.a('string');
+    expect(post.body.length).to.be.greaterThan(0);
+  });
+
+  test("UserId matches sent data", function() {
+    const post = res.getBody();
+    expect(post.userId).to.equal(1);
+  });
+
+  test("Content-Type is JSON", function() {
+    const contentType = res.getHeader('content-type');
+    expect(contentType).to.include('application/json');
+  });
+}

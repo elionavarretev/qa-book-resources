@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Reqres User Object",
+  "description": "Schema para validar un objeto de usuario individual retornado por Reqres API",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "first_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "avatar": {
+      "type": "string",
+      "format": "uri"
+    }
+  },
+  "required": ["id", "email", "first_name", "last_name", "avatar"],
+  "additionalProperties": false
+}

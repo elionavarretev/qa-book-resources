@@ -1,0 +1,21 @@
+{
+  "name": "cap-04-playwright",
+  "version": "1.0.0",
+  "description": "Framework de Playwright para automatizacion web - Capitulo 5 del libro QA",
+  "author": "Elio Navarrete Vilca",
+  "license": "MIT",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:chromium": "npx playwright test --project=chromium",
+    "test:firefox": "npx playwright test --project=firefox",
+    "test:webkit": "npx playwright test --project=webkit",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "test:ui": "npx playwright test --ui",
+    "report": "npx playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "typescript": "^5.7.0"
+  }
+}

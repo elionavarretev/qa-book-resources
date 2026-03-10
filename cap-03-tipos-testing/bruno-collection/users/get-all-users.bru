@@ -1,0 +1,64 @@
+meta {
+  name: Get All Users
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body.length: gt 0
+}
+
+script:post-response {
+  const data = res.getBody();
+  console.log(`Total users returned: ${data.length}`);
+
+  // Validar estructura del primer usuario
+  const user = data[0];
+  console.log(`First user: ${user.name} (${user.email})`);
+}
+
+tests {
+  test("Status code is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Response is an array", function() {
+    const data = res.getBody();
+    expect(Array.isArray(data)).to.be.true;
+  });
+
+  test("Array has users", function() {
+    const data = res.getBody();
+    expect(data.length).to.be.greaterThan(0);
+  });
+
+  test("Each user has required fields", function() {
+    const data = res.getBody();
+    data.forEach(user => {
+      expect(user).to.have.property('id');
+      expect(user).to.have.property('name');
+      expect(user).to.have.property('email');
+      expect(user).to.have.property('username');
+    });
+  });
+
+  test("Email format is valid", function() {
+    const data = res.getBody();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    data.forEach(user => {
+      expect(user.email).to.match(emailRegex);
+    });
+  });
+}

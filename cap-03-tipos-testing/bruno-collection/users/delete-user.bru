@@ -1,0 +1,40 @@
+meta {
+  name: Delete User
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/users/1
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  console.log(`Delete response status: ${res.getStatus()}`);
+  console.log(`Response body: ${JSON.stringify(res.getBody())}`);
+}
+
+tests {
+  test("Status code is 200 OK", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Response body is empty object", function() {
+    const body = res.getBody();
+    expect(body).to.deep.equal({});
+  });
+
+  test("Content-Type is JSON", function() {
+    const contentType = res.getHeader('content-type');
+    expect(contentType).to.include('application/json');
+  });
+}

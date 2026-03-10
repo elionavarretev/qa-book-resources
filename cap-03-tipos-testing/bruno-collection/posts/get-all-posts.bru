@@ -1,0 +1,74 @@
+meta {
+  name: Get All Posts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/posts
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body.length: gt 0
+}
+
+script:post-response {
+  const data = res.getBody();
+  console.log(`Total posts returned: ${data.length}`);
+
+  // Mostrar resumen de posts por usuario
+  const userPostCounts = data.reduce((acc, post) => {
+    acc[post.userId] = (acc[post.userId] || 0) + 1;
+    return acc;
+  }, {});
+  console.log(`Posts per user: ${JSON.stringify(userPostCounts)}`);
+}
+
+tests {
+  test("Status code is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Response is an array", function() {
+    const data = res.getBody();
+    expect(Array.isArray(data)).to.be.true;
+  });
+
+  test("Returns 100 posts", function() {
+    const data = res.getBody();
+    expect(data.length).to.equal(100);
+  });
+
+  test("Each post has required fields", function() {
+    const data = res.getBody();
+    data.forEach(post => {
+      expect(post).to.have.property('userId');
+      expect(post).to.have.property('id');
+      expect(post).to.have.property('title');
+      expect(post).to.have.property('body');
+    });
+  });
+
+  test("Post IDs are sequential", function() {
+    const data = res.getBody();
+    for (let i = 0; i < data.length; i++) {
+      expect(data[i].id).to.equal(i + 1);
+    }
+  });
+
+  test("UserId is always a positive number", function() {
+    const data = res.getBody();
+    data.forEach(post => {
+      expect(post.userId).to.be.a('number');
+      expect(post.userId).to.be.greaterThan(0);
+    });
+  });
+}

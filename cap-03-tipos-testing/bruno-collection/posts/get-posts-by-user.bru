@@ -1,0 +1,68 @@
+meta {
+  name: Get Posts By User
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/posts?userId=1
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body.length: gt 0
+}
+
+script:post-response {
+  const data = res.getBody();
+  console.log(`Posts for userId=1: ${data.length}`);
+  console.log(`First post title: ${data[0]?.title}`);
+}
+
+tests {
+  test("Status code is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Response is an array", function() {
+    const data = res.getBody();
+    expect(Array.isArray(data)).to.be.true;
+  });
+
+  test("All posts belong to userId 1", function() {
+    const data = res.getBody();
+    data.forEach(post => {
+      expect(post.userId).to.equal(1);
+    });
+  });
+
+  test("Posts have 10 items for user 1", function() {
+    const data = res.getBody();
+    expect(data.length).to.equal(10);
+  });
+
+  test("Each post has required fields", function() {
+    const data = res.getBody();
+    data.forEach(post => {
+      expect(post).to.have.property('userId');
+      expect(post).to.have.property('id');
+      expect(post).to.have.property('title');
+      expect(post).to.have.property('body');
+    });
+  });
+
+  test("Titles are non-empty strings", function() {
+    const data = res.getBody();
+    data.forEach(post => {
+      expect(post.title).to.be.a('string');
+      expect(post.title.length).to.be.greaterThan(0);
+    });
+  });
+}

@@ -1,0 +1,25 @@
+{
+  "name": "qa-book-resources",
+  "version": "1.0.0",
+  "description": "Repositorio complementario del libro Quality Assurance: De Fundamentos a Automatización con IA",
+  "author": "Elio Navarrete Vilca",
+  "license": "MIT",
+  "scripts": {
+    "test:playwright": "cd cap-04-playwright && npx playwright test",
+    "test:api:vitest": "cd cap-05-api-mobile/typescript-vitest && npx vitest run",
+    "test:all": "npm run test:playwright && npm run test:api:vitest"
+  },
+  "keywords": [
+    "qa",
+    "testing",
+    "playwright",
+    "automation",
+    "quality-assurance",
+    "api-testing",
+    "cicd"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/elionavarretev/qa-book-resources.git"
+  }
+}

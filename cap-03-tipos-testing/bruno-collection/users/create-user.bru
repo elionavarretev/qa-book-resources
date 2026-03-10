@@ -1,0 +1,89 @@
+meta {
+  name: Create User
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/users
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "name": "Jane QA Engineer",
+    "username": "janeqa",
+    "email": "jane.qa@example.com",
+    "address": {
+      "street": "742 Testing Ave",
+      "suite": "Suite 100",
+      "city": "Testville",
+      "zipcode": "90210",
+      "geo": {
+        "lat": "-34.6037",
+        "lng": "-58.3816"
+      }
+    },
+    "phone": "+1-555-0199",
+    "website": "janeqa.dev",
+    "company": {
+      "name": "QA Solutions Inc",
+      "catchPhrase": "Quality is not an act, it is a habit",
+      "bs": "end-to-end testing solutions"
+    }
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isDefined
+  res.body.name: eq Jane QA Engineer
+  res.body.email: eq jane.qa@example.com
+}
+
+script:post-response {
+  const user = res.getBody();
+  console.log(`Created user with ID: ${user.id}`);
+  console.log(`Name: ${user.name}`);
+
+  // Guardar el ID para uso en requests posteriores
+  bru.setVar("createdUserId", user.id);
+}
+
+tests {
+  test("Status code is 201 Created", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Response contains an ID", function() {
+    const user = res.getBody();
+    expect(user).to.have.property('id');
+    expect(user.id).to.be.a('number');
+  });
+
+  test("Response echoes back the sent data", function() {
+    const user = res.getBody();
+    expect(user.name).to.equal("Jane QA Engineer");
+    expect(user.username).to.equal("janeqa");
+    expect(user.email).to.equal("jane.qa@example.com");
+  });
+
+  test("Nested objects are preserved", function() {
+    const user = res.getBody();
+    expect(user.address).to.have.property('city');
+    expect(user.address.city).to.equal("Testville");
+    expect(user.company).to.have.property('name');
+    expect(user.company.name).to.equal("QA Solutions Inc");
+  });
+
+  test("Content-Type is JSON", function() {
+    const contentType = res.getHeader('content-type');
+    expect(contentType).to.include('application/json');
+  });
+}

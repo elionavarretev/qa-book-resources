@@ -1,0 +1,86 @@
+name: Nightly Regression
+
+on:
+  schedule:
+    - cron: '0 3 * * 1-5'  # Lunes a viernes a las 3 AM UTC
+  workflow_dispatch:        # Permite ejecución manual
+
+jobs:
+  full-regression:
+    name: Full Regression Suite
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps ${{ matrix.project }}
+
+      - name: Run full regression
+        run: npx playwright test --project=${{ matrix.project }}
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.project }}
+          path: allure-results/
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: playwright-report/
+
+  generate-report:
+    name: Generate Allure Report
+    needs: full-regression
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all Allure results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          merge-multiple: true
+          path: allure-results/
+
+      - name: Generate Allure report
+        uses: simple-elf/allure-report-action@v1.9
+        with:
+          allure_results: allure-results
+          allure_report: allure-report
+
+      - name: Upload Allure report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
+
+  notify:
+    name: Send Notification
+    needs: [full-regression, generate-report]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify on failure
+        run: |
+          echo "Nightly regression FAILED"
+          echo "Check the workflow run for details"
+          # Integra con Slack:
+          # curl -X POST -H 'Content-type: application/json' \
+          #   --data '{"text":"Nightly regression FAILED - check GitHub Actions"}' \
+          #   "$SLACK_WEBHOOK_URL"

@@ -1,0 +1,137 @@
+name: Deploy with Quality Gates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  quality-check:
+    name: Quality Verification
+    runs-on: ubuntu-latest
+    outputs:
+      can-deploy: ${{ steps.gate.outputs.result }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run linter
+        run: npx eslint . --max-warnings 0
+
+      - name: Run type check
+        run: npx tsc --noEmit
+
+      - name: Run unit tests with coverage
+        run: npx vitest run --coverage --coverage.thresholds.lines=80
+
+      - name: Quality gate decision
+        id: gate
+        run: echo "result=pass" >> "$GITHUB_OUTPUT"
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: quality-check
+    if: needs.quality-check.outputs.can-deploy == 'pass'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to staging
+        run: |
+          echo "Deploying to staging environment..."
+          # Reemplaza con tu comando de deploy:
+          # npm run deploy:staging
+
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests against staging..."
+          # npx playwright test --project=chromium --grep @smoke
+
+  e2e-staging:
+    name: E2E Tests on Staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright browsers
+        env:
+          BROWSER: ${{ matrix.project }}
+        run: npx playwright install --with-deps "$BROWSER"
+
+      - name: Run E2E tests on staging
+        env:
+          BASE_URL: https://staging.example.com
+          BROWSER: ${{ matrix.project }}
+        run: npx playwright test --project="$BROWSER"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-results-${{ matrix.project }}
+          path: playwright-report/
+
+  deploy-production:
+    name: Deploy to Production
+    needs: [quality-check, e2e-staging]
+    if: >
+      needs.quality-check.outputs.can-deploy == 'pass' &&
+      (github.event.inputs.environment == 'production' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to production
+        run: |
+          echo "Deploying to production environment..."
+          # Reemplaza con tu comando de deploy:
+          # npm run deploy:production
+
+      - name: Run production smoke tests
+        run: |
+          echo "Running smoke tests against production..."
+          # npx playwright test --project=chromium --grep @smoke --config=playwright.prod.config.ts
+
+  post-deploy-validation:
+    name: Post-Deploy Validation
+    needs: deploy-production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check
+        run: |
+          echo "Checking application health..."
+          # curl -f https://production.example.com/health || exit 1
+
+      - name: Notify success
+        run: |
+          echo "Production deploy completed successfully"
+          # Integra con Slack
